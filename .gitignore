@@ -1,0 +1,40 @@
+# Maven
+target/
+out/
+build/
+
+# IntelliJ IDEA
+.idea/
+*.iml
+*.iws
+*.ipr
+
+# Eclipse / VS Code
+.classpath
+.project
+.settings/
+.vscode/
+
+# Compiled output
+*.class
+
+# WebDriver binaries — Selenium Manager resolves the driver automatically
+chromedriver*
+geckodriver*
+*.exe
+
+# Test output
+screenshots/
+allure-results/
+allure-report/
+*.log
+
+# Credentials — never commit these
+*.env
+.env
+credentials.properties
+ids.csv
+
+# OS files
+.DS_Store
+Thumbs.db
