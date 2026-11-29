@@ -242,15 +242,22 @@ mvn allure:report    # builds it to target/site/allure-maven-plugin
 
 `.github/workflows/ci.yml` has these jobs:
 
-1. **verify** runs the unit and architecture tests. No browser, so it is fast and cannot fail because of the site.
-2. **ui** runs the `smoke` tests (plus `quality` on the weekly schedule) on **Chrome and Firefox in parallel**,
-   headless, each with one retry, and uploads the Allure results and any failure evidence.
+1. **verify** runs the unit and architecture tests on every push and pull request. No browser, so it is fast and
+   cannot fail because of the site.
+2. **ui** runs the selected tags on **Chrome and Firefox in parallel**, headless, each with one retry, and uploads
+   the Allure results and any failure evidence. It runs **on demand only** (Actions → CI → Run workflow), see below.
 3. **report** merges both browsers' results into one Allure report, kept as a build artifact.
 4. **publish** deploys that report to GitHub Pages (on `main` only).
 
-It runs on every push and pull request, every Monday (to catch locator drift on the live site), and on demand with
-a chosen tag expression. Repository secrets `TEST_USERNAME` and `TEST_PASSWORD` are optional; without them the
-account tests skip. Dependabot keeps Maven dependencies and the GitHub Actions versions current.
+**Why the UI job is manual.** The target is a live shop behind a web application firewall (Imperva). From GitHub's
+data-centre IP addresses it answers many requests with `Access denied, Error 15`, so a UI run on a hosted runner
+fails for a reason that has nothing to do with the tests. The failure evidence of the first CI run showed exactly
+that: a screenshot of the block page and 403 responses for the site's own scripts. Rather than hide the failures
+with `continue-on-error`, the UI suite runs where the site accepts it (a developer machine, a self-hosted runner,
+or the Docker Grid above), and CI guards what it can verify reliably.
+
+Repository secrets `TEST_USERNAME` and `TEST_PASSWORD` are optional; without them the account tests skip.
+Dependabot keeps Maven dependencies and the GitHub Actions versions current.
 
 ## Adding a test
 
@@ -262,7 +269,7 @@ account tests skip. Dependabot keeps Maven dependencies and the GitHub Actions v
 ## Limitations
 
 - The suite targets a live public website, so a run depends on that site being reachable, on the catalogue having
-  in-stock products, and on its markup. A site redesign breaks locators; that is what the weekly scheduled run is for.
+  in-stock products, and on its markup. A site redesign breaks locators, and the site's firewall blocks GitHub-hosted runners (see Continuous integration).
 - Chrome and Firefox are supported. Safari and mobile browsers are not covered.
 - No payment or order placement: the tests stop at the basket on purpose, since placing orders on a production
   shop is not something a test should do.

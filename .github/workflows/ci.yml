@@ -3,8 +3,6 @@ name: CI
 on:
   push:
   pull_request:
-  schedule:
-    - cron: "0 6 * * 1"   # every Monday: catches locator drift on the live site
   workflow_dispatch:
     inputs:
       tags:
@@ -32,6 +30,9 @@ jobs:
     name: UI tests (${{ matrix.browser }})
     runs-on: ubuntu-latest
     needs: verify
+    # Manual only: the target site's firewall (Imperva) blocks GitHub-hosted runners with "Access denied, Error 15",
+    # so an automatic run would fail for reasons unrelated to the tests. See README, "Continuous integration".
+    if: github.event_name == 'workflow_dispatch'
     strategy:
       fail-fast: false
       matrix:
@@ -49,7 +50,7 @@ jobs:
       - name: Run UI tests
         run: >
           mvn -B test
-          -Dgroups="${{ github.event.inputs.tags || (github.event_name == 'schedule' && 'smoke,quality' || 'smoke') }}"
+          -Dgroups="${{ github.event.inputs.tags }}"
           -Dbrowser=${{ matrix.browser }}
           -Dheadless=true
           -Djunit.jupiter.execution.parallel.enabled=true
