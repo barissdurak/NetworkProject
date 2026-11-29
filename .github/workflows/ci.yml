@@ -85,7 +85,7 @@ jobs:
           java-version: 17
           cache: maven
       - name: Download results of all browsers
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           pattern: allure-results-*
           path: target/allure-results
