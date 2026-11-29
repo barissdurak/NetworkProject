@@ -4,6 +4,7 @@ import com.barisdurak.network.config.TestConfig;
 import com.barisdurak.network.config.WaitConfig;
 import org.openqa.selenium.By;
 import org.openqa.selenium.Keys;
+import org.openqa.selenium.TimeoutException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -37,10 +38,15 @@ public class HomePage extends BasePage {
 
     private void acceptCookiesIfPresent() {
         if (actions.isDisplayed(COOKIE_ACCEPT, WaitConfig.optionalTimeout())) {
-            actions.safeClick(COOKIE_ACCEPT);
+            try {
+                actions.safeClick(COOKIE_ACCEPT);
+                log.info("Cookie banner accepted");
+            } catch (TimeoutException vanished) {
+                // Optional UI: the banner can remove itself between "is it there?" and the click.
+                log.info("Cookie banner went away by itself");
+            }
             // The banner slides out with an animation; wait for it so it cannot swallow the next click.
             actions.waitUntilGone(COOKIE_BANNER, WaitConfig.optionalTimeout());
-            log.info("Cookie banner accepted");
         } else {
             log.info("No cookie banner, continuing");
         }
@@ -51,7 +57,12 @@ public class HomePage extends BasePage {
             return;
         }
         if (actions.isDisplayed(GENDER_MODAL_CLOSE, WaitConfig.optionalTimeout())) {
-            actions.safeClick(GENDER_MODAL_CLOSE);
+            try {
+                actions.safeClick(GENDER_MODAL_CLOSE);
+            } catch (TimeoutException vanished) {
+                // Optional UI: the modal can close itself between "is it there?" and the click.
+                log.info("Gender modal went away by itself");
+            }
         } else {
             // No close button found: Escape is the keyboard way every well-built modal supports.
             actions.press(By.tagName("body"), Keys.ESCAPE);

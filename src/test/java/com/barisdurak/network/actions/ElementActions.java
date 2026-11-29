@@ -4,6 +4,7 @@ import com.barisdurak.network.config.WaitConfig;
 import com.barisdurak.network.driver.DriverManager;
 import org.openqa.selenium.By;
 import org.openqa.selenium.ElementClickInterceptedException;
+import org.openqa.selenium.ElementNotInteractableException;
 import org.openqa.selenium.JavascriptExecutor;
 import org.openqa.selenium.Keys;
 import org.openqa.selenium.NoSuchElementException;
@@ -138,13 +139,16 @@ public class ElementActions {
      *       dispatches the click on the element itself regardless of what is painted on top of it.</li>
      * </ol>
      * The JavaScript click is a last resort, not the default.
+     * <p>
+     * {@code ElementNotInteractableException} is the parent of {@code ElementClickInterceptedException}, so
+     * catching the parent covers both "something covers it" and "it is mid-animation".
      */
     public void safeClick(By by) {
         try {
             click(by);
-        } catch (ElementClickInterceptedException | StaleElementReferenceException e) {
+        } catch (ElementNotInteractableException | StaleElementReferenceException e) {
             log.debug("Native click on {} failed ({}), recovering", by, e.getClass().getSimpleName());
-            if (dismissOverlaysAndRetry(by)) {
+            if (dismissOverlaysAndRetry(by) || retryNativeClick(by)) {
                 return;
             }
             jsClick(visible(by));
@@ -155,7 +159,7 @@ public class ElementActions {
     public void safeClick(WebElement element) {
         try {
             waitFor(WaitConfig.timeout()).until(ExpectedConditions.elementToBeClickable(element)).click();
-        } catch (ElementClickInterceptedException | StaleElementReferenceException e) {
+        } catch (ElementNotInteractableException | StaleElementReferenceException e) {
             log.debug("Native click failed ({}), recovering", e.getClass().getSimpleName());
             if (e instanceof ElementClickInterceptedException && dismissOverlaysAndRetry(element)) {
                 return;
@@ -184,6 +188,28 @@ public class ElementActions {
                     });
             return true;
         } catch (TimeoutException stillCovered) {
+            return false;
+        }
+    }
+
+    /**
+     * An element can be displayed and enabled and still refuse the click for a moment: a banner sliding in or
+     * out, a menu that is mid-transition. Selenium reports that as "element not interactable". It settles by
+     * itself, so the answer is to look again and click again for a short while, not to force the click.
+     *
+     * @return true if a native click went through once the element had settled
+     */
+    private boolean retryNativeClick(By by) {
+        try {
+            waitFor(WaitConfig.optionalTimeout())
+                    .ignoring(ElementClickInterceptedException.class, ElementNotInteractableException.class)
+                    .withMessage("element to settle: " + by)
+                    .until(d -> {
+                        d.findElement(by).click();
+                        return true;
+                    });
+            return true;
+        } catch (TimeoutException neverSettled) {
             return false;
         }
     }

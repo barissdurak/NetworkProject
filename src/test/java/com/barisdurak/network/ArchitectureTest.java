@@ -70,9 +70,10 @@ class ArchitectureTest {
 
     @Test
     void noFixedSleeps() {
-        noClasses()
+        noClasses().that().doNotHaveFullyQualifiedName("com.barisdurak.network.support.SlowMotion")
                 .should().callMethod(Thread.class, "sleep", long.class)
-                .because("a fixed sleep is either too short or too long; wait for a condition instead")
+                .because("a fixed sleep is either too short or too long; wait for a condition instead. "
+                        + "The single exception is SlowMotion, the opt-in -DslowMo pacing for watching a demo")
                 .check(classes);
     }
 

@@ -224,6 +224,7 @@ docker compose down
 | `-DbaseUrl` | `https://www.network.com.tr/` | Target environment |
 | `-Dtimeout` | `15` | Default explicit-wait timeout in seconds |
 | `-DoptionalTimeout` | `3` | Wait for UI that may legitimately not appear |
+| `-DslowMo` | `0` | Pause in milliseconds after every step, to follow a run on screen (`-DslowMo=1500`) |
 | `-DdomBudgetMs` | `10000` | DOMContentLoaded budget of the `quality` tests |
 | `-Dseed` | random | Reproduce a random product selection |
 | `-Dsurefire.rerunFailingTestsCount` | `0` | Retry failed tests (CI uses `1`) |

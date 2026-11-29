@@ -41,6 +41,8 @@ public final class Steps {
             long millis = (System.nanoTime() - start) / 1_000_000;
             TRAIL.get().add(String.format("%-7s %6d ms  %s", outcome, millis, title));
         }
+        // Reached only when the step succeeded. After the trail is written, so the pause never skews step durations.
+        SlowMotion.pause();
     }
 
     /** The steps run so far in the current test, one line each. */

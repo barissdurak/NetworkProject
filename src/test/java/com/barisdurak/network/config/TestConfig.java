@@ -46,6 +46,14 @@ public final class TestConfig {
     }
 
     /**
+     * Pause in milliseconds after every step, so a person can follow the run on screen. Off by default (0).
+     * Meant for demos and for watching a test while writing it: {@code -DslowMo=1500}.
+     */
+    public static long slowMoMs() {
+        return Math.max(0L, Long.getLong("slowMo", 0L));
+    }
+
+    /**
      * Upper bound, in milliseconds, for the browser's DOMContentLoaded milestone in the page-health tests.
      * Deliberately generous: it exists to catch a page that has become several times slower, not to
      * police normal variation on a live site. Tighten it with -DdomBudgetMs=... for a stricter run.
