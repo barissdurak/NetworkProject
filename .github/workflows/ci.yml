@@ -1,0 +1,121 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      tags:
+        description: "JUnit tag list, comma = OR (smoke, regression, quality, unit)"
+        default: "smoke"
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Unit and architecture tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: maven
+      - run: mvn -B test -Dgroups=unit
+
+  ui:
+    name: UI tests (${{ matrix.browser }})
+    runs-on: ubuntu-latest
+    needs: verify
+    # Manual only: the target site's firewall (Imperva) blocks GitHub-hosted runners with "Access denied, Error 15",
+    # so an automatic run would fail for reasons unrelated to the tests. See README, "Continuous integration".
+    if: github.event_name == 'workflow_dispatch'
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chrome, firefox]
+    env:
+      TEST_USERNAME: ${{ secrets.TEST_USERNAME }}
+      TEST_PASSWORD: ${{ secrets.TEST_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: maven
+      - name: Run UI tests
+        run: >
+          mvn -B test
+          -Dgroups="${{ github.event.inputs.tags }}"
+          -Dbrowser=${{ matrix.browser }}
+          -Dheadless=true
+          -Djunit.jupiter.execution.parallel.enabled=true
+          -Dsurefire.rerunFailingTestsCount=1
+      - name: Upload Allure results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: allure-results-${{ matrix.browser }}
+          path: target/allure-results
+          if-no-files-found: ignore
+      - name: Upload failure evidence
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: failure-evidence-${{ matrix.browser }}
+          path: |
+            target/evidence
+            target/chromedriver.log
+          if-no-files-found: ignore
+
+  report:
+    name: Allure report
+    runs-on: ubuntu-latest
+    needs: ui
+    if: always() && needs.ui.result != 'skipped'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: maven
+      - name: Download results of all browsers
+        uses: actions/download-artifact@v4
+        with:
+          pattern: allure-results-*
+          path: target/allure-results
+          merge-multiple: true
+      - name: Build Allure report
+        run: mvn -B allure:report
+      - name: Upload report as artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: allure-report
+          path: target/site/allure-maven-plugin
+      - name: Prepare GitHub Pages
+        if: github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: target/site/allure-maven-plugin
+
+  # Needs repository Settings > Pages > Source: "GitHub Actions". Until that is set, only this job fails
+  # (the report is still available as the allure-report artifact above).
+  publish:
+    name: Publish report
+    runs-on: ubuntu-latest
+    needs: report
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4
