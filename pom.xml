@@ -14,7 +14,7 @@
         <maven.compiler.release>17</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 
-        <selenium.version>4.39.0</selenium.version>
+        <selenium.version>4.54.0</selenium.version>
         <junit.jupiter.version>5.10.2</junit.jupiter.version>
         <assertj.version>3.26.3</assertj.version>
         <allure.version>2.29.0</allure.version>
